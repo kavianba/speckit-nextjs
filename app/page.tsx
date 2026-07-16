@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { Goal } from "../types/goal";
-import { addGoal, completeGoal, deleteGoal, loadGoals } from "../lib/goals";
+import { addGoal, completeGoal, deleteGoal, loadGoals, reorderGoal } from "../lib/goals";
 import { Button } from "../components/ui/button";
 import { GoalBoard } from "../components/goal-board";
 import { GoalFormModal } from "../components/goal-form-modal";
@@ -28,6 +28,10 @@ export default function Home() {
 
   function handleDeleteGoal(id: string) {
     setGoals((current) => deleteGoal(current ?? [], id));
+  }
+
+  function handleReorderGoal(draggedGoalId: string, targetGoalId: string, placement: "before" | "after") {
+    setGoals((current) => reorderGoal(current ?? [], draggedGoalId, targetGoalId, placement));
   }
 
   return (
@@ -56,7 +60,12 @@ export default function Home() {
               Loading goals...
             </div>
           ) : (
-            <GoalBoard goals={goals} onComplete={handleCompleteGoal} onDelete={handleDeleteGoal} />
+            <GoalBoard
+              goals={goals}
+              onComplete={handleCompleteGoal}
+              onDelete={handleDeleteGoal}
+              onReorder={handleReorderGoal}
+            />
           )}
         </section>
       </div>

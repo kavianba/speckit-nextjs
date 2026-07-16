@@ -72,6 +72,43 @@ export function deleteGoal(goals: Goal[], id: string): Goal[] {
   return nextGoals;
 }
 
+export function reorderGoal(
+  goals: Goal[],
+  draggedGoalId: string,
+  targetGoalId: string,
+  placement: "before" | "after"
+): Goal[] {
+  if (!draggedGoalId || !targetGoalId || draggedGoalId === targetGoalId) {
+    return goals;
+  }
+
+  const activeGoals = goals.filter((goal) => !goal.completed);
+  const completedGoals = goals.filter((goal) => goal.completed);
+
+  const sourceIndex = activeGoals.findIndex((goal) => goal.id === draggedGoalId);
+  const targetIndex = activeGoals.findIndex((goal) => goal.id === targetGoalId);
+
+  if (sourceIndex === -1 || targetIndex === -1) {
+    return goals;
+  }
+
+  const nextActiveGoals = [...activeGoals];
+  const [movedGoal] = nextActiveGoals.splice(sourceIndex, 1);
+  const remainingTargetIndex = nextActiveGoals.findIndex((goal) => goal.id === targetGoalId);
+
+  if (remainingTargetIndex === -1) {
+    return goals;
+  }
+
+  const insertIndex = placement === "before" ? remainingTargetIndex : remainingTargetIndex + 1;
+  const safeIndex = Math.max(0, Math.min(insertIndex, nextActiveGoals.length));
+  nextActiveGoals.splice(safeIndex, 0, movedGoal);
+
+  const nextGoals = [...nextActiveGoals, ...completedGoals];
+  saveGoals(nextGoals);
+  return nextGoals;
+}
+
 export function getDaysLeft(dueDate: string): number {
   return differenceInCalendarDays(parseISO(dueDate), new Date());
 }

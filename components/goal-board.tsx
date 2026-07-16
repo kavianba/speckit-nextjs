@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { Goal } from "../types/goal";
 import { formatDueDate, getDaysLeft, isUrgent } from "../lib/goals";
 import { Button } from "./ui/button";
@@ -10,11 +11,49 @@ interface GoalBoardProps {
   goals: Goal[];
   onComplete: (id: string) => void;
   onDelete: (id: string) => void;
+  onReorder: (draggedGoalId: string, targetGoalId: string, placement: "before" | "after") => void;
 }
 
-export function GoalBoard({ goals, onComplete, onDelete }: GoalBoardProps) {
+export function GoalBoard({ goals, onComplete, onDelete, onReorder }: GoalBoardProps) {
   const activeGoals = goals.filter((goal) => !goal.completed);
   const completedGoals = goals.filter((goal) => goal.completed);
+  const [draggedGoalId, setDraggedGoalId] = useState<string | null>(null);
+  const [dropTargetId, setDropTargetId] = useState<string | null>(null);
+  const [dropPlacement, setDropPlacement] = useState<"before" | "after" | null>(null);
+
+  function handleDragStart(goalId: string, event: React.DragEvent<HTMLDivElement>) {
+    setDraggedGoalId(goalId);
+    setDropTargetId(null);
+    setDropPlacement(null);
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", goalId);
+  }
+
+  function handleDragOver(event: React.DragEvent<HTMLDivElement>, goalId: string) {
+    event.preventDefault();
+    const rect = event.currentTarget.getBoundingClientRect();
+    const placement = event.clientY < rect.top + rect.height / 2 ? "before" : "after";
+    setDropTargetId(goalId);
+    setDropPlacement(placement);
+  }
+
+  function handleDrop(event: React.DragEvent<HTMLDivElement>, goalId: string) {
+    event.preventDefault();
+
+    if (draggedGoalId && draggedGoalId !== goalId) {
+      onReorder(draggedGoalId, goalId, dropPlacement ?? "after");
+    }
+
+    setDraggedGoalId(null);
+    setDropTargetId(null);
+    setDropPlacement(null);
+  }
+
+  function handleDragEnd() {
+    setDraggedGoalId(null);
+    setDropTargetId(null);
+    setDropPlacement(null);
+  }
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1.3fr_0.9fr]">
@@ -24,7 +63,10 @@ export function GoalBoard({ goals, onComplete, onDelete }: GoalBoardProps) {
             <p className="text-sm uppercase tracking-[0.25em] text-slate-500">Active goals</p>
             <h2 className="text-2xl font-semibold text-slate-950">Today’s focus</h2>
           </div>
-          <p className="text-sm text-slate-500">{activeGoals.length} active</p>
+          <div className="text-right">
+            <p className="text-sm text-slate-500">{activeGoals.length} active</p>
+            <p className="text-xs uppercase tracking-[0.2em] text-slate-400">Drag to reorder</p>
+          </div>
         </div>
 
         <div className="space-y-4">
@@ -36,12 +78,18 @@ export function GoalBoard({ goals, onComplete, onDelete }: GoalBoardProps) {
             activeGoals.map((goal) => {
               const daysLeft = getDaysLeft(goal.dueDate);
               const urgent = isUrgent(goal.dueDate);
+              const isDragging = draggedGoalId === goal.id;
+              const isDropTarget = dropTargetId === goal.id;
 
-              console.log(`Goal: ${goal.title}, Days left: ${daysLeft}, Urgent: ${urgent}`);
               return (
                 <Card
                   key={goal.id}
-                  className={`space-y-4 border ${urgent ? "border-rose-200 bg-rose-50/70" : "border-slate-200 bg-white"}`}
+                  draggable
+                  onDragStart={(event) => handleDragStart(goal.id, event)}
+                  onDragOver={(event) => handleDragOver(event, goal.id)}
+                  onDrop={(event) => handleDrop(event, goal.id)}
+                  onDragEnd={handleDragEnd}
+                  className={`space-y-4 border transition-all ${urgent ? "border-rose-200 bg-rose-50/70" : "border-slate-200 bg-white"} ${isDragging ? "scale-[0.98] opacity-60" : ""} ${isDropTarget ? (dropPlacement === "before" ? "border-slate-400 ring-2 ring-slate-200" : "border-slate-400 ring-2 ring-slate-200") : ""}`}
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="space-y-2">

@@ -39,7 +39,7 @@ export function GoalFormModal({ open, onClose, onSave }: GoalFormModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4">
-      <Card className="w-full max-w-lg space-y-6">
+      <Card className="w-full max-w-lg space-y-6 border border-slate-200 bg-white/95 p-6 shadow-[0_24px_80px_-48px_rgba(15,23,42,0.35)] backdrop-blur-sm">
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className="text-sm uppercase tracking-[0.25em] text-slate-500">New goal</p>
